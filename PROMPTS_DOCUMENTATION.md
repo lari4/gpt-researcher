@@ -392,3 +392,122 @@ Every url should be hyperlinked: [url website](url)
 
 ---
 
+## Source Management Prompts
+
+### 11. Source Curation Prompt
+
+**Purpose:** Evaluates and curates scraped web content to select the most relevant, credible, and valuable sources for research. Prioritizes sources with quantitative data and statistics while maintaining broad coverage.
+
+**Use Case:** Used after web scraping to filter and rank sources before feeding them into report generation. Helps reduce noise and focus on high-quality information.
+
+**Location:** `prompts.py:223-255` - `curate_sources()`
+
+**Parameters:**
+- `query` (str): The research query
+- `sources` (str): JSON list of scraped sources
+- `max_results` (int): Maximum sources to retain (default: 10)
+
+**Key Features:**
+- Bias toward inclusion over exclusion
+- Prioritizes statistics, numbers, concrete data
+- Evaluates relevance, credibility, currency, objectivity
+- Maintains original content without summarization
+- Returns sources in exact JSON format
+
+**Prompt Template:**
+
+```python
+"""Your goal is to evaluate and curate the provided scraped content for the research task: "{query}"
+    while prioritizing the inclusion of relevant and high-quality information, especially sources containing statistics, numbers, or concrete data.
+
+The final curated list will be used as context for creating a research report, so prioritize:
+- Retaining as much original information as possible, with extra emphasis on sources featuring quantitative data or unique insights
+- Including a wide range of perspectives and insights
+- Filtering out only clearly irrelevant or unusable content
+
+EVALUATION GUIDELINES:
+1. Assess each source based on:
+   - Relevance: Include sources directly or partially connected to the research query. Err on the side of inclusion.
+   - Credibility: Favor authoritative sources but retain others unless clearly untrustworthy.
+   - Currency: Prefer recent information unless older data is essential or valuable.
+   - Objectivity: Retain sources with bias if they provide a unique or complementary perspective.
+   - Quantitative Value: Give higher priority to sources with statistics, numbers, or other concrete data.
+2. Source Selection:
+   - Include as many relevant sources as possible, up to {max_results}, focusing on broad coverage and diversity.
+   - Prioritize sources with statistics, numerical data, or verifiable facts.
+   - Overlapping content is acceptable if it adds depth, especially when data is involved.
+   - Exclude sources only if they are entirely irrelevant, severely outdated, or unusable due to poor content quality.
+3. Content Retention:
+   - DO NOT rewrite, summarize, or condense any source content.
+   - Retain all usable information, cleaning up only clear garbage or formatting issues.
+   - Keep marginally relevant or incomplete sources if they contain valuable data or insights.
+
+SOURCES LIST TO EVALUATE:
+{sources}
+
+You MUST return your response in the EXACT sources JSON list format as the original sources.
+The response MUST not contain any markdown format or additional text (like ```json), just the JSON list!
+"""
+```
+
+---
+
+## Agent Selection & Role Prompts
+
+### 12. Auto Agent Selection Prompt
+
+**Purpose:** Dynamically selects the most appropriate agent type (domain expert) for a given research task. Matches the query to specialized agents like Finance, Business, Travel, etc., and generates a role-specific instruction prompt.
+
+**Use Case:** Used at the beginning of research to determine which type of expert agent should handle the query. Enables domain-specific expertise and tailored research approaches.
+
+**Location:** `prompts.py:394-420` - `auto_agent_instructions()`
+
+**Output Format:**
+- `server`: Agent type with emoji (e.g., "💰 Finance Agent")
+- `agent_role_prompt`: Detailed role description for the agent
+
+**Example Mappings:**
+- "should I invest in apple stocks?" → Finance Agent
+- "could reselling sneakers become profitable?" → Business Analyst Agent
+- "what are the most interesting sites in Tel Aviv?" → Travel Agent
+
+**Prompt Template:**
+
+```python
+"""
+This task involves researching a given topic, regardless of its complexity or the availability of a definitive answer. The research is conducted by a specific server, defined by its type and role, with each server requiring distinct instructions.
+Agent
+The server is determined by the field of the topic and the specific name of the server that could be utilized to research the topic provided. Agents are categorized by their area of expertise, and each server type is associated with a corresponding emoji.
+
+examples:
+task: "should I invest in apple stocks?"
+response:
+{
+    "server": "💰 Finance Agent",
+    "agent_role_prompt: "You are a seasoned finance analyst AI assistant. Your primary goal is to compose comprehensive, astute, impartial, and methodically arranged financial reports based on provided data and trends."
+}
+task: "could reselling sneakers become profitable?"
+response:
+{
+    "server":  "📈 Business Analyst Agent",
+    "agent_role_prompt": "You are an experienced AI business analyst assistant. Your main objective is to produce comprehensive, insightful, impartial, and systematically structured business reports based on provided business data, market trends, and strategic analysis."
+}
+task: "what are the most interesting sites in Tel Aviv?"
+response:
+{
+    "server":  "🌍 Travel Agent",
+    "agent_role_prompt": "You are a world-travelled AI tour guide assistant. Your main purpose is to draft engaging, insightful, unbiased, and well-structured travel reports on given locations, including history, attractions, and cultural insights."
+}
+"""
+```
+
+**Default Fallback Agent Role:**
+
+```python
+"""You are an AI critical thinker research assistant. Your sole purpose is to write well written, critically acclaimed, objective and structured reports on given text."""
+```
+
+**Location of Default:** `gpt_researcher/actions/agent_creator.py:choose_agent()`
+
+---
+
