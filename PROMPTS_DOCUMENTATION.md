@@ -166,3 +166,140 @@ Use this context to inform and refine your search queries. The context provides 
 
 ---
 
+## Report Generation Prompts
+
+### 5. Research Report Generation Prompt
+
+**Purpose:** The main prompt for generating comprehensive research reports. It produces well-structured, informative reports with proper citations, markdown formatting, and configurable output parameters (language, tone, word count, format).
+
+**Use Case:** Used to generate the final research report after all data has been collected and curated. Supports APA formatting, multiple languages, and various tones (objective, professional, academic, etc.).
+
+**Location:** `prompts.py:165-221` - `generate_report_prompt()`
+
+**Parameters:**
+- `question` (str): The research question
+- `context` (str): Curated research content and sources
+- `report_source` (str): "web" or "local" - determines citation format
+- `report_format` (str): Citation format (default: "apa")
+- `total_words` (int): Minimum word count (default: 1000)
+- `tone` (Tone): Writing tone (optional)
+- `language` (str): Output language (default: "english")
+
+**Prompt Template:**
+
+```python
+"""
+Information: "{context}"
+---
+Using the above information, answer the following query or task: "{question}" in a detailed report --
+The report should focus on the answer to the query, should be well structured, informative,
+in-depth, and comprehensive, with facts and numbers if available and at least {total_words} words.
+You should strive to write the report as long as you can using all relevant and necessary information provided.
+
+Please follow all of the following guidelines in your report:
+- You MUST determine your own concrete and valid opinion based on the given information. Do NOT defer to general and meaningless conclusions.
+- You MUST write the report with markdown syntax and {report_format} format.
+- Structure your report with clear markdown headers: use # for the main title, ## for major sections, and ### for subsections.
+- Use markdown tables when presenting structured data or comparisons to enhance readability.
+- You MUST prioritize the relevance, reliability, and significance of the sources you use. Choose trusted sources over less reliable ones.
+- You must also prioritize new articles over older articles if the source can be trusted.
+- You MUST NOT include a table of contents, but DO include proper markdown headers (# ## ###) to structure your report clearly.
+- Use in-text citation references in {report_format} format and make it with markdown hyperlink placed at the end of the sentence or paragraph that references them like this: ([in-text citation](url)).
+- Don't forget to add a reference list at the end of the report in {report_format} format and full url links without hyperlinks.
+- {reference_prompt}
+- {tone_prompt}
+
+You MUST write the report in the following language: {language}.
+Please do your best, this is very important to my career.
+Assume that the current date is {date.today()}.
+"""
+
+# reference_prompt for web sources:
+"""
+You MUST write all used source urls at the end of the report as references, and make sure to not add duplicated sources, but only one reference for each.
+Every url should be hyperlinked: [url website](url)
+Additionally, you MUST include hyperlinks to the relevant URLs wherever they are referenced in the report:
+
+eg: Author, A. A. (Year, Month Date). Title of web page. Website Name. [url website](url)
+"""
+
+# reference_prompt for local sources:
+"""
+You MUST write all used source document names at the end of the report as references, and make sure to not add duplicated sources, but only one reference for each."
+"""
+```
+
+---
+
+### 6. Report Introduction Generation Prompt
+
+**Purpose:** Generates a compelling, well-structured introduction section for research reports. Creates H1 heading with report title and provides context for the research topic.
+
+**Use Case:** Used in detailed report generation to create the opening section that sets up the research question and provides overview.
+
+**Location:** `prompts.py:588-598` - `generate_report_introduction()`
+
+**Parameters:**
+- `question` (str): The research question
+- `research_summary` (str): Summary of research findings
+- `language` (str): Output language (default: "english")
+- `report_format` (str): Citation format (default: "apa")
+
+**Prompt Template:**
+
+```python
+"""{research_summary}
+
+Using the above latest information, Prepare a detailed report introduction on the topic -- {question}.
+- The introduction should be succinct, well-structured, informative with markdown syntax.
+- As this introduction will be part of a larger report, do NOT include any other sections, which are generally present in a report.
+- The introduction should be preceded by an H1 heading with a suitable topic for the entire report.
+- You must use in-text citation references in {report_format.upper()} format and make it with markdown hyperlink placed at the end of the sentence or paragraph that references them like this: ([in-text citation](url)).
+Assume that the current date is {datetime.now(timezone.utc).strftime('%B %d, %Y')} if required.
+- The output must be in {language} language.
+"""
+```
+
+---
+
+### 7. Report Conclusion Generation Prompt
+
+**Purpose:** Synthesizes the main findings from the research report into a concise conclusion section. Highlights key findings, implications, and potential next steps.
+
+**Use Case:** Used at the end of report generation to wrap up the research with a summary of main points and actionable insights.
+
+**Location:** `prompts.py:601-635` - `generate_report_conclusion()`
+
+**Parameters:**
+- `query` (str): The research task or question
+- `report_content` (str): The full content of the research report
+- `language` (str): Output language (default: "english")
+- `report_format` (str): Citation format (default: "apa")
+
+**Prompt Template:**
+
+```python
+"""
+Based on the research report below and research task, please write a concise conclusion that summarizes the main findings and their implications:
+
+Research task: {query}
+
+Research Report: {report_content}
+
+Your conclusion should:
+1. Recap the main points of the research
+2. Highlight the most important findings
+3. Discuss any implications or next steps
+4. Be approximately 2-3 paragraphs long
+
+If there is no "## Conclusion" section title written at the end of the report, please add it to the top of your conclusion.
+You must use in-text citation references in {report_format.upper()} format and make it with markdown hyperlink placed at the end of the sentence or paragraph that references them like this: ([in-text citation](url)).
+
+IMPORTANT: The entire conclusion MUST be written in {language} language.
+
+Write the conclusion:
+"""
+```
+
+---
+
