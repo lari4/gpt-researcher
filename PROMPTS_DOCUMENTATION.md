@@ -303,3 +303,92 @@ Write the conclusion:
 
 ---
 
+### 8. Resource Report (Bibliography) Generation Prompt
+
+**Purpose:** Creates a bibliography/resource recommendation report that analyzes and recommends relevant sources for a research topic. Focuses on evaluating source relevance, reliability, and significance.
+
+**Use Case:** Used when the goal is to provide a curated list of research sources with analysis rather than a full research report. Useful for literature reviews and research planning.
+
+**Location:** `prompts.py:257-295` - `generate_resource_report_prompt()`
+
+**Parameters:**
+- `question` (str): The research question
+- `context` (str): Research content
+- `report_source` (str): "web" or "local"
+- `report_format` (str): Citation format (default: "apa")
+- `tone` (Tone): Writing tone (optional)
+- `total_words` (int): Minimum word count (default: 1000)
+- `language` (str): Output language (default: "english")
+
+**Prompt Template:**
+
+```python
+""""{context}"
+
+Based on the above information, generate a bibliography recommendation report for the following question or topic: "{question}". The report should provide a detailed analysis of each recommended resource, explaining how each source can contribute to finding answers to the research question.
+Focus on the relevance, reliability, and significance of each source.
+Ensure that the report is well-structured, informative, in-depth, and follows Markdown syntax.
+Use markdown tables and other formatting features when appropriate to organize and present information clearly.
+Include relevant facts, figures, and numbers whenever available.
+The report should have a minimum length of {total_words} words.
+You MUST write the report in the following language: {language}.
+You MUST include all relevant source urls.
+Every url should be hyperlinked: [url website](url)
+{reference_prompt}
+"""
+```
+
+---
+
+### 9. Outline Report Generation Prompt
+
+**Purpose:** Generates a structured outline (table of contents) for a research report. Provides framework with main sections, subsections, and key points to be covered.
+
+**Use Case:** Used when planning a research report structure before writing the full content. Helps organize complex research into logical sections.
+
+**Location:** `prompts.py:303-320` - `generate_outline_report_prompt()`
+
+**Parameters:**
+- `question` (str): The research question
+- `context` (str): Research content
+- `report_source` (str): "web" or "local"
+- `report_format` (str): Citation format (default: "apa")
+- `tone` (Tone): Writing tone (optional)
+- `total_words` (int): Target word count for final report (default: 1000)
+- `language` (str): Output language (default: "english")
+
+**Prompt Template:**
+
+```python
+""""{context}" Using the above information, generate an outline for a research report in Markdown syntax for the following question or topic: "{question}". The outline should provide a well-structured framework for the research report, including the main sections, subsections, and key points to be covered. The research report should be detailed, informative, in-depth, and a minimum of {total_words} words. Use appropriate Markdown syntax to format the outline and ensure readability. Consider using markdown tables and other formatting features where they would enhance the presentation of information."""
+```
+
+---
+
+### 10. Custom Report Generation Prompt
+
+**Purpose:** Allows users to provide their own custom prompt template for report generation. The system passes through the user's prompt with the research context.
+
+**Use Case:** Used when standard report types don't fit the user's needs. Enables full customization of report generation logic and format.
+
+**Location:** `prompts.py:297-301` - `generate_custom_report_prompt()`
+
+**Parameters:**
+- `query_prompt` (str): User-provided custom prompt
+- `context` (str): Research content
+- `report_source` (str): "web" or "local"
+- `report_format` (str): Citation format (default: "apa")
+- `tone` (Tone): Writing tone (optional)
+- `total_words` (int): Minimum word count (default: 1000)
+- `language` (str): Output language (default: "english")
+
+**Prompt Template:**
+
+```python
+""""{context}"
+
+{query_prompt}"""
+```
+
+---
+
