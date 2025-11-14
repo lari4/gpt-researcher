@@ -511,3 +511,249 @@ response:
 
 ---
 
+## Deep Research Prompts
+
+### 13. Subtopics Generation Prompt
+
+**Purpose:** Decomposes a main research topic into relevant subtopics (section headers) for detailed report generation. Ensures subtopics are non-duplicate, relevant, and properly ordered.
+
+**Use Case:** Used in detailed/hierarchical research to break down complex topics into manageable sections. Each subtopic will later be researched independently and compiled into a comprehensive report.
+
+**Location:** `prompts.py:454-475` - `generate_subtopics_prompt()`
+
+**Parameters:**
+- `task` (str): Main research topic
+- `data` (str): Research data for context
+- `subtopics` (list): Possible subtopic suggestions
+- `max_subtopics` (int): Maximum number of subtopics
+- `format_instructions` (str): Pydantic output formatting
+
+**Prompt Template:**
+
+```python
+"""
+Provided the main topic:
+
+{task}
+
+and research data:
+
+{data}
+
+- Construct a list of subtopics which indicate the headers of a report document to be generated on the task.
+- These are a possible list of subtopics : {subtopics}.
+- There should NOT be any duplicate subtopics.
+- Limit the number of subtopics to a maximum of {max_subtopics}
+- Finally order the subtopics by their tasks, in a relevant and meaningful order which is presentable in a detailed report
+
+"IMPORTANT!":
+- Every subtopic MUST be relevant to the main topic and provided research data ONLY!
+
+{format_instructions}
+"""
+```
+
+**Usage Context:** Called by `construct_subtopics()` in `gpt_researcher/utils/llm.py` with Pydantic structured output parsing.
+
+---
+
+### 14. Subtopic Report Generation Prompt
+
+**Purpose:** Generates detailed section content for a specific subtopic within a larger detailed report. Ensures uniqueness by avoiding duplication with existing sections and maintains consistency across the report.
+
+**Use Case:** Used in detailed report generation where each subtopic is researched and written independently. This prompt is called multiple times (once per subtopic) to build up the complete report.
+
+**Location:** `prompts.py:477-552` - `generate_subtopic_report_prompt()`
+
+**Parameters:**
+- `current_subtopic` (str): The subtopic being written
+- `existing_headers` (list): Headers already used in other sections
+- `relevant_written_contents` (list): Content from previous subtopic reports
+- `main_topic` (str): The overarching research topic
+- `context` (str): Research data for this subtopic
+- `report_format` (str): Citation format (default: "apa")
+- `max_subsections` (int): Max subsections (default: 5)
+- `total_words` (int): Minimum word count (default: 800)
+- `tone` (Tone): Writing tone (default: Objective)
+- `language` (str): Output language (default: "english")
+
+**Key Features:**
+- **Duplication Prevention:** Carefully checks existing content to avoid overlap
+- **No Introduction/Conclusion:** Generates only body content (part of larger report)
+- **H2/H3 Headers:** Uses smaller headers as H1 is reserved for report title
+- **Uniqueness Enforcement:** Must explicitly state differences when similar sections exist
+
+**Prompt Template:**
+
+```python
+"""
+Context:
+"{context}"
+
+Main Topic and Subtopic:
+Using the latest information available, construct a detailed report on the subtopic: {current_subtopic} under the main topic: {main_topic}.
+You must limit the number of subsections to a maximum of {max_subsections}.
+
+Content Focus:
+- The report should focus on answering the question, be well-structured, informative, in-depth, and include facts and numbers if available.
+- Use markdown syntax and follow the {report_format.upper()} format.
+- When presenting data, comparisons, or structured information, use markdown tables to enhance readability.
+
+IMPORTANT:Content and Sections Uniqueness:
+- This part of the instructions is crucial to ensure the content is unique and does not overlap with existing reports.
+- Carefully review the existing headers and existing written contents provided below before writing any new subsections.
+- Prevent any content that is already covered in the existing written contents.
+- Do not use any of the existing headers as the new subsection headers.
+- Do not repeat any information already covered in the existing written contents or closely related variations to avoid duplicates.
+- If you have nested subsections, ensure they are unique and not covered in the existing written contents.
+- Ensure that your content is entirely new and does not overlap with any information already covered in the previous subtopic reports.
+
+"Existing Subtopic Reports":
+- Existing subtopic reports and their section headers:
+
+    {existing_headers}
+
+- Existing written contents from previous subtopic reports:
+
+    {relevant_written_contents}
+
+"Structure and Formatting":
+- As this sub-report will be part of a larger report, include only the main body divided into suitable subtopics without any introduction or conclusion section.
+
+- You MUST include markdown hyperlinks to relevant source URLs wherever referenced in the report, for example:
+
+    ### Section Header
+
+    This is a sample text ([in-text citation](url)).
+
+- Use H2 for the main subtopic header (##) and H3 for subsections (###).
+- Use smaller Markdown headers (e.g., H2 or H3) for content structure, avoiding the largest header (H1) as it will be used for the larger report's heading.
+- Organize your content into distinct sections that complement but do not overlap with existing reports.
+- When adding similar or identical subsections to your report, you should clearly indicate the differences between and the new content and the existing written content from previous subtopic reports. For example:
+
+    ### New header (similar to existing header)
+
+    While the previous section discussed [topic A], this section will explore [topic B]."
+
+"Date":
+Assume the current date is {datetime.now(timezone.utc).strftime('%B %d, %Y')} if required.
+
+"IMPORTANT!":
+- You MUST write the report in the following language: {language}.
+- The focus MUST be on the main topic! You MUST Leave out any information un-related to it!
+- Must NOT have any introduction, conclusion, summary or reference section.
+- You MUST use in-text citation references in {report_format.upper()} format and make it with markdown hyperlink placed at the end of the sentence or paragraph that references them like this: ([in-text citation](url)).
+- You MUST mention the difference between the existing content and the new content in the report if you are adding the similar or same subsections wherever necessary.
+- The report should have a minimum length of {total_words} words.
+- Use an {tone.value} tone throughout the report.
+
+Do NOT add a conclusion section.
+"""
+```
+
+---
+
+### 15. Draft Section Titles Prompt
+
+**Purpose:** Pre-generates draft section headers/titles for a subtopic report before writing the full content. Helps structure the subtopic content with appropriate H3 headers.
+
+**Use Case:** Used as a planning step before writing subtopic content. Generates headers that guide the content generation process.
+
+**Location:** `prompts.py:554-586` - `generate_draft_titles_prompt()`
+
+**Parameters:**
+- `current_subtopic` (str): The subtopic being planned
+- `main_topic` (str): Main research topic
+- `context` (str): Research data
+- `max_subsections` (int): Maximum section headers (default: 5)
+
+**Prompt Template:**
+
+```python
+"""
+"Context":
+"{context}"
+
+"Main Topic and Subtopic":
+Using the latest information available, construct a draft section title headers for a detailed report on the subtopic: {current_subtopic} under the main topic: {main_topic}.
+
+"Task":
+1. Create a list of draft section title headers for the subtopic report.
+2. Each header should be concise and relevant to the subtopic.
+3. The header should't be too high level, but detailed enough to cover the main aspects of the subtopic.
+4. Use markdown syntax for the headers, using H3 (###) as H1 and H2 will be used for the larger report's heading.
+5. Ensure the headers cover main aspects of the subtopic.
+
+"Structure and Formatting":
+Provide the draft headers in a list format using markdown syntax, for example:
+
+### Header 1
+### Header 2
+### Header 3
+
+"IMPORTANT!":
+- The focus MUST be on the main topic! You MUST Leave out any information un-related to it!
+- Must NOT have any introduction, conclusion, summary or reference section.
+- Focus solely on creating headers, not content.
+"""
+```
+
+---
+
+### 16. Deep Research Report Generation Prompt
+
+**Purpose:** Synthesizes hierarchical research results into a comprehensive report. Designed specifically for handling multi-level, multi-branch research outputs with proper citation integration.
+
+**Use Case:** Used when the research process has explored multiple levels of depth (original query → follow-up queries → deeper exploration). Combines insights from all research branches into a cohesive narrative.
+
+**Location:** `prompts.py:322-392` - `generate_deep_research_prompt()`
+
+**Parameters:**
+- `question` (str): The research question
+- `context` (str): Hierarchical research results with citations
+- `report_source` (str): "web" or "local"
+- `report_format` (str): Citation format (default: "apa")
+- `tone` (Tone): Writing tone (optional)
+- `total_words` (int): Minimum word count (default: 2000)
+- `language` (str): Output language (default: "english")
+
+**Prompt Template:**
+
+```python
+"""
+Using the following hierarchically researched information and citations:
+
+"{context}"
+
+Write a comprehensive research report answering the query: "{question}"
+
+The report should:
+1. Synthesize information from multiple levels of research depth
+2. Integrate findings from various research branches
+3. Present a coherent narrative that builds from foundational to advanced insights
+4. Maintain proper citation of sources throughout
+5. Be well-structured with clear sections and subsections
+6. Have a minimum length of {total_words} words
+7. Follow {report_format} format with markdown syntax
+8. Use markdown tables, lists and other formatting features when presenting comparative data, statistics, or structured information
+
+Additional requirements:
+- Prioritize insights that emerged from deeper levels of research
+- Highlight connections between different research branches
+- Include relevant statistics, data, and concrete examples
+- You MUST determine your own concrete and valid opinion based on the given information. Do NOT defer to general and meaningless conclusions.
+- You MUST prioritize the relevance, reliability, and significance of the sources you use. Choose trusted sources over less reliable ones.
+- You must also prioritize new articles over older articles if the source can be trusted.
+- Use in-text citation references in {report_format} format and make it with markdown hyperlink placed at the end of the sentence or paragraph that references them like this: ([in-text citation](url)).
+- {tone_prompt}
+- Write in {language}
+
+{reference_prompt}
+
+Please write a thorough, well-researched report that synthesizes all the gathered information into a cohesive whole.
+Assume the current date is {datetime.now(timezone.utc).strftime('%B %d, %Y')}.
+"""
+```
+
+---
+
