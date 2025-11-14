@@ -757,3 +757,228 @@ Assume the current date is {datetime.now(timezone.utc).strftime('%B %d, %Y')}.
 
 ---
 
+## Specialized Format Prompts
+
+### 17. Context Formatting Prompt (Model-Specific)
+
+**Purpose:** Formats document context for different AI models. Provides model-specific formatting for Granite 3.X and Granite 3.3+ models with special document role tags.
+
+**Use Case:** Used by context compression and document joining operations to format research sources according to the target model's preferred format.
+
+**Location:** `prompts.py:436-716` - Multiple methods:
+- `pretty_print_docs()` - Base class and model-specific variants
+- `join_local_web_documents()` - Hybrid context merging
+
+**Base Format (Default Models):**
+
+```python
+"""
+Source: {source}
+Title: {title}
+Content: {page_content}
+"""
+```
+
+**Granite 3.X Format:**
+
+```python
+"""<|start_of_role|>documents<|end_of_role|>
+
+Document {source}
+Title: {title}
+{page_content}
+
+<|end_of_text|>"""
+```
+
+**Granite 3.3+ Format:**
+
+```python
+"""<|start_of_role|>document {{"document_id": "{document_id}"}}<|end_of_role|>
+Title: {title}
+{document_content}<|end_of_text|>
+"""
+```
+
+---
+
+## Skill-Based Prompts (Deep Research Module)
+
+### 18. Deep Research Query Generation Prompt
+
+**Purpose:** Generates targeted search queries for deep research with associated research goals. Creates diverse queries to explore different aspects of a topic.
+
+**Use Case:** Used in the deep research skill to generate initial SERP queries for multi-level research exploration.
+
+**Location:** `gpt_researcher/skills/deep_research.py:63-95` - `generate_search_queries()`
+
+**Parameters:**
+- `query` (str): Original research query
+- `num_queries` (int): Number of queries to generate (default: 3)
+
+**Temperature:** 0.4
+**Reasoning Effort:** Default
+
+**Prompt Template:**
+
+```python
+"""
+System: You are an expert researcher generating search queries.
+
+User: Given the following prompt, generate {num_queries} unique search queries to research the topic thoroughly. For each query, provide a research goal. Format as 'Query: <query>' followed by 'Goal: <goal>' for each pair: {query}
+"""
+```
+
+**Output Format:**
+```
+Query: <search query>
+Goal: <research goal>
+...
+```
+
+---
+
+### 19. Research Planning Prompt (Follow-up Questions)
+
+**Purpose:** Generates follow-up questions based on initial search results and current time context. Explores different aspects and time periods of a topic to guide deeper research.
+
+**Use Case:** Used in deep research to plan the next level of investigation. Analyzes initial findings and suggests targeted follow-up questions for iterative exploration.
+
+**Location:** `gpt_researcher/skills/deep_research.py:97-137` - `generate_research_plan()`
+
+**Parameters:**
+- `query` (str): Original research query
+- `num_questions` (int): Number of follow-up questions (default: 3)
+- `search_results` (str): Initial web search results
+- `current_time` (str): Current datetime for temporal context
+
+**Temperature:** 0.4
+**Reasoning Effort:** High
+
+**Prompt Template:**
+
+```python
+"""
+System: You are an expert researcher. Your task is to analyze the original query and search results, then generate targeted questions that explore different aspects and time periods of the topic.
+
+User: Original query: {query}
+
+Current time: {current_time}
+
+Search results:
+{search_results}
+
+Based on these results, the original query, and the current time, generate {num_questions} unique questions. Each question should explore a different aspect or time period of the topic, considering recent developments up to {current_time}.
+
+Format each question on a new line starting with 'Question: '
+"""
+```
+
+**Output Format:**
+```
+Question: <follow-up question 1>
+Question: <follow-up question 2>
+...
+```
+
+---
+
+### 20. Research Results Processing Prompt
+
+**Purpose:** Extracts key learnings and generates follow-up questions from research results. Maintains citations to source URLs for traceability.
+
+**Use Case:** Used during deep research to analyze gathered information, identify important insights, and suggest areas for further investigation.
+
+**Location:** `gpt_researcher/skills/deep_research.py:139-160` - `process_research_results()`
+
+**Parameters:**
+- `query` (str): The research query
+- `context` (str): Research results to analyze
+- `num_learnings` (int): Number of learnings to extract (default: 3)
+
+**Temperature:** 0.4 (inferred)
+**Reasoning Effort:** Default
+
+**Prompt Template:**
+
+```python
+"""
+System: You are an expert researcher analyzing search results.
+
+User: Given the following research results for the query '{query}', extract key learnings and suggest follow-up questions. For each learning, include a citation to the source URL if available. Format each learning as 'Learning [source_url]: <insight>' and each question as 'Question: <question>':
+
+{context}
+"""
+```
+
+**Output Format:**
+```
+Learning [https://source.com]: <insight with citation>
+Learning [https://source2.com]: <insight with citation>
+Question: <follow-up question>
+Question: <follow-up question>
+```
+
+---
+
+## Summary Statistics
+
+**Total Prompt Categories:** 7
+- MCP Tool Integration: 2 prompts
+- Research & Query Generation: 2 prompts
+- Report Generation: 6 prompts
+- Source Management: 1 prompt
+- Agent Selection: 1 prompt
+- Deep Research: 4 prompts
+- Specialized Formats: 1 prompt family
+- Skill-Based (Deep Research): 3 prompts
+
+**Total Unique Prompts:** 20+
+
+**Key Configuration Parameters:**
+- **Temperature Range:** 0.15 (agent selection) to 0.4 (general/report generation)
+- **Reasoning Effort:** Low/Medium/High (context-dependent)
+- **Output Formats:** JSON, Markdown, Structured Text, Pydantic Models
+- **Language Support:** Multilingual (configurable)
+- **Citation Formats:** APA (default), Custom
+- **Word Count Targets:** 800-2000+ words (configurable)
+
+---
+
+## Prompt Family System
+
+The application uses a **Prompt Family** architecture for model-specific customization:
+
+1. **PromptFamily (Base):** Default prompts for general-purpose models
+2. **GranitePromptFamily:** IBM Granite model optimizations with version detection
+3. **Granite3PromptFamily:** Granite 3.0-3.2 with `<|start_of_role|>documents<|end_of_role|>` format
+4. **Granite33PromptFamily:** Granite 3.3+ with structured `document {{"document_id": "..."}}` format
+
+**Factory Function:** `get_prompt_family(prompt_family_name, config)` - Returns appropriate prompt family instance
+
+**Report Type Mapping:** `get_prompt_by_report_type(report_type, prompt_family)` - Selects correct prompt method
+
+---
+
+## Integration Points
+
+**Primary Integration File:** `gpt_researcher/prompts.py`
+
+**Secondary Integration Points:**
+- `gpt_researcher/actions/agent_creator.py` - Agent selection
+- `gpt_researcher/actions/query_processing.py` - Query generation
+- `gpt_researcher/actions/report_generation.py` - Report writing
+- `gpt_researcher/skills/deep_research.py` - Deep research prompts
+- `gpt_researcher/skills/curator.py` - Source curation
+- `gpt_researcher/skills/writer.py` - Report orchestration
+- `gpt_researcher/utils/llm.py` - Subtopic construction
+- `gpt_researcher/context/compression.py` - Context formatting
+- `gpt_researcher/mcp/tool_selector.py` - MCP tool selection
+- `gpt_researcher/mcp/research.py` - MCP research execution
+
+---
+
+**Document Version:** 1.0
+**Last Updated:** 2025-11-14
+**Maintained By:** GPT Researcher Project
+
